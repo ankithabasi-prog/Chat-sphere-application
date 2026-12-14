@@ -1,30 +1,132 @@
-import { Link } from 'react-router-dom'
 
-function Login() {
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
+
+export default function Login() {
+  const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const handleGoogleSuccess = () => {
+    alert(
+      "Google response received! Backend verification will be connected next."
+    );
+  };
+
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <h1>Welcome Back!</h1>
-        <p>Login to your ChatSphere account</p>
+    <div className="login-page">
+      <div className="login-visual">
+        <div className="brand">
+          <span className="brand-icon">C</span>
+          <span>ChatSphere</span>
+        </div>
 
-        <form>
-          <label>Email Address</label>
-          <input type="email" placeholder="Enter your email" required />
+        <div className="visual-content">
+          <span className="eyebrow">YOUR WORLD. YOUR PEOPLE.</span>
+          <h1>
+            Conversations
+            <br />
+            that bring us
+            <br />
+            <span>closer.</span>
+          </h1>
+          <p>
+            A place to connect, share moments and stay close
+            to the people who matter.
+          </p>
 
-          <label>Password</label>
-          <input type="password" placeholder="Enter your password" required />
+          <div className="chat-preview">
+            <div className="avatar">A</div>
+            <div>
+              <strong>Alex Morgan</strong>
+              <p>Hey! Great to see you here 👋</p>
+            </div>
+            <span className="online-dot" />
+          </div>
+        </div>
 
-          <Link to="/forgot-password">Forgot Password?</Link>
+        <div className="visual-footer">
+          © 2026 ChatSphere. Connect without limits.
+        </div>
+      </div>
 
-          <button type="submit">Login</button>
-        </form>
+      <div className="login-form-section">
+        <div className="login-card">
+          <div className="mobile-brand">ChatSphere</div>
 
-        <p>
-          Don't have an account? <Link to="/signup">Sign Up</Link>
-        </p>
+          <span className="welcome-label">WELCOME BACK</span>
+          <h2>Sign in to your account</h2>
+          <p className="form-description">
+            Enter your details to continue your conversations.
+          </p>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              alert("Login backend integration is coming next!");
+            }}
+          >
+            <label>Email address</label>
+            <input
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <div className="password-heading">
+              <label>Password</label>
+              <Link to="/forgot-password">Forgot password?</Link>
+            </div>
+
+            <div className="password-input">
+              <input
+                type={showPassword ? "text" : "password"}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+
+            <button className="login-submit" type="submit">
+              Sign in <span>→</span>
+            </button>
+          </form>
+
+          <div className="form-divider">
+            <span>OR CONTINUE WITH</span>
+          </div>
+
+          <div className="google-login">
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => alert("Google Sign-In failed. Please try again.")}
+              theme="outline"
+              size="large"
+              text="signin_with"
+              shape="rectangular"
+              width="100%"
+            />
+          </div>
+
+          <p className="signup-text">
+            Don't have an account? <Link to="/signup">Sign up</Link>
+          </p>
+        </div>
+
+        <div className="form-bottom">
+          <span>Secure connections. Meaningful conversations.</span>
+        </div>
       </div>
     </div>
-  )
+  );
 }
-
-export default Login

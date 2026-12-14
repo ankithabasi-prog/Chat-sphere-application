@@ -1,0 +1,29 @@
+import mongoose, { Document, Schema } from "mongoose";
+
+export interface IUser extends Document {
+  name: string;
+  email: string;
+  password: string;
+  profilePicture?: string;
+  role: "user" | "admin";
+  isOnline: boolean;
+  resetPasswordToken?: string;
+  resetPasswordExpires?: Date;
+}
+
+const userSchema = new Schema<IUser>(
+  {
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true },
+    profilePicture: { type: String, default: "" },
+    role: { type: String, enum: ["user", "admin"], default: "user" },
+    isOnline: { type: Boolean, default: false },
+    resetPasswordToken: { type: String, default: undefined },
+    resetPasswordExpires: { type: Date, default: undefined }
+  },
+  { timestamps: true }
+);
+
+const User = mongoose.model<IUser>("User", userSchema);
+export default User;
