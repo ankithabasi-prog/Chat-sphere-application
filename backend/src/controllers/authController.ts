@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import User from "../models/User";
-
+import { sendResetEmail } from "../config/mailer";
 export const signup = async (req: Request, res: Response) => {
   try {
     const { name, email, password } = req.body;
@@ -55,7 +55,7 @@ export const signup = async (req: Request, res: Response) => {
     });
   }
 };
-
+// Forgot Password
 export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
@@ -106,11 +106,9 @@ export const login = async (req: Request, res: Response) => {
   }
 };
 
-// FORGOT PASSWORD
+
 export const forgotPassword = async (req: Request, res: Response) => {
   try {
-    console.log("FORGOT PASSWORD API REACHED");
-
     const { email } = req.body;
 
     if (!email) {
@@ -118,8 +116,6 @@ export const forgotPassword = async (req: Request, res: Response) => {
         message: "Please provide your email",
       });
     }
-
-    console.log("Searching user:", email);
 
     const user = await User.findOne({
       email: email.toLowerCase().trim(),
@@ -131,8 +127,6 @@ export const forgotPassword = async (req: Request, res: Response) => {
           "If an account exists, password reset instructions will be sent.",
       });
     }
-
-    console.log("User found. Generating reset token...");
 
     const resetToken = crypto.randomBytes(32).toString("hex");
 
@@ -146,23 +140,22 @@ export const forgotPassword = async (req: Request, res: Response) => {
 
     await user.save();
 
-    console.log("Reset token saved successfully");
+    const frontendUrl =
+      process.env.FRONTEND_URL || "http://localhost:5173";
 
-    const resetLink = `http://localhost:5173/reset-password?token=${resetToken}`;
+    const resetLink =
+      `${frontendUrl}/reset-password?token=${resetToken}`;
 
-    if (process.env.NODE_ENV !== "production") {
-      console.log("Password reset link:", resetLink);
-    }
+    await sendResetEmail(user.email, resetLink);
 
     return res.status(200).json({
-      message:
-        "If an account exists, password reset instructions will be sent.",
-      ...(process.env.NODE_ENV !== "production" ? { resetLink } : {}),
+      message: "Password reset link sent to your email.",
     });
   } catch (error) {
     console.error("Forgot password error:", error);
+
     return res.status(500).json({
-      message: "Server error",
+      message: "Unable to send password reset email. Please try again.",
     });
   }
 };

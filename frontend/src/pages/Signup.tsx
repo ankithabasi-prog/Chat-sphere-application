@@ -1,30 +1,72 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 
 export default function Signup() {
+  const navigate = useNavigate();
+
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSignup = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError("");
 
-    if (password !== confirmPassword) {
-      alert("Passwords do not match!");
+    if (password.length < 8) {
+      setError("Password must contain at least 8 characters.");
       return;
     }
 
-    alert("Signup backend integration is coming next!");
+    if (password !== confirmPassword) {
+      setError("Passwords do not match!");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth/signup`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: name.trim(),
+            email: email.trim(),
+            password,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Signup failed.");
+      }
+
+      alert("Account created successfully! Please sign in.");
+      navigate("/login");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleGoogleSuccess = () => {
-    alert(
-      "Google response received! Backend verification will be connected next."
-    );
+    alert("Google Sign-Up backend integration is not connected yet.");
   };
 
   return (
@@ -72,6 +114,7 @@ export default function Signup() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
+              disabled={loading}
             />
 
             <label>Email address</label>
@@ -81,6 +124,7 @@ export default function Signup() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              disabled={loading}
             />
 
             <div className="password-heading">
@@ -95,6 +139,7 @@ export default function Signup() {
                 onChange={(e) => setPassword(e.target.value)}
                 minLength={8}
                 required
+                disabled={loading}
               />
               <button
                 type="button"
@@ -106,16 +151,28 @@ export default function Signup() {
 
             <label>Confirm password</label>
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               placeholder="Confirm your password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               minLength={8}
               required
+              disabled={loading}
             />
 
-            <button className="login-submit" type="submit">
-              Create account <span>→</span>
+            {error && (
+              <p style={{ color: "#e74c3c", marginTop: 12, fontSize: 13 }}>
+                {error}
+              </p>
+            )}
+
+            <button
+              className="login-submit"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? "Creating account..." : "Create account"}
+              {!loading && <span> →</span>}
             </button>
           </form>
 

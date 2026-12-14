@@ -1,12 +1,48 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    alert("Password reset backend integration is coming next!");
+
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth/forgot-password`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ email: email.trim() }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to send reset link.");
+      }
+
+      alert("Password reset link sent to your email!");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -43,6 +79,7 @@ export default function ForgotPassword() {
 
           <span className="welcome-label">ACCOUNT RECOVERY</span>
           <h2>Forgot password?</h2>
+
           <p className="form-description">
             Enter your registered email address. We'll send
             you instructions to reset your password.
@@ -56,10 +93,28 @@ export default function ForgotPassword() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              disabled={loading}
             />
 
-            <button className="login-submit" type="submit">
-              Send reset link <span>→</span>
+            {message && (
+              <p style={{ color: "green", marginTop: 12 }}>
+                {message}
+              </p>
+            )}
+
+            {error && (
+              <p style={{ color: "red", marginTop: 12 }}>
+                {error}
+              </p>
+            )}
+
+            <button
+              className="login-submit"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? "Sending..." : "Send reset link"}
+              {!loading && <span> →</span>}
             </button>
           </form>
 

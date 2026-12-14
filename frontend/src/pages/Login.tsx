@@ -1,17 +1,62 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 
 export default function Login() {
+  const navigate = useNavigate();
+
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError("");
+
+    try {
+      setLoading(true);
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth/login`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed.");
+      }
+
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      alert("Login successful! Welcome to ChatSphere.");
+      navigate("/");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleGoogleSuccess = () => {
-    alert(
-      "Google response received! Backend verification will be connected next."
-    );
+    alert("Google Sign-In backend integration is not connected yet.");
   };
 
   return (
@@ -61,12 +106,7 @@ export default function Login() {
             Enter your details to continue your conversations.
           </p>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              alert("Login backend integration is coming next!");
-            }}
-          >
+          <form onSubmit={handleLogin}>
             <label>Email address</label>
             <input
               type="email"
@@ -74,6 +114,7 @@ export default function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              disabled={loading}
             />
 
             <div className="password-heading">
@@ -88,6 +129,7 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                disabled={loading}
               />
               <button
                 type="button"
@@ -97,8 +139,19 @@ export default function Login() {
               </button>
             </div>
 
-            <button className="login-submit" type="submit">
-              Sign in <span>→</span>
+            {error && (
+              <p style={{ color: "#e74c3c", marginTop: 12, fontSize: 13 }}>
+                {error}
+              </p>
+            )}
+
+            <button
+              className="login-submit"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? "Signing in..." : "Sign in"}
+              {!loading && <span> →</span>}
             </button>
           </form>
 
