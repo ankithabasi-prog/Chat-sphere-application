@@ -1,0 +1,140 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.app {
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  color: #172033;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 8%;
+  background: white;
+}
+
+.navbar h2 {
+  color: #635bdb;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: #333;
+}
+
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  background: #635bdb;
+  color: white;
+  cursor: pointer;
+}
+
+.hero {
+  text-align: center;
+  padding: 110px 20px;
+  background: #f0efff;
+}
+
+.hero h1 {
+  font-size: 46px;
+  margin-bottom: 20px;
+  color:#172033
+}
+
+.hero p {
+  max-width: 600px;
+  margin: 0 auto 25px;
+  line-height: 1.7;
+  color: #555;
+}
+
+.features {
+  padding: 65px 8%;
+  text-align: center;
+}
+
+.feature-list {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin-top: 35px;
+  flex-wrap: wrap;
+}
+
+.feature-card {
+  padding: 30px;
+  width: 250px;
+  border-radius: 12px;
+  background: #f8f8ff;
+  box-shadow: 0 4px 15px #5c4c4c10;
+}
+
+.feature-card p {
+  margin-top: 12px;
+  color: #666;
+}
+.auth-container {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f0efff;
+  padding: 20px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 35px;
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 5px 25px #00000012;
+}
+
+.auth-card h1 {
+  margin-bottom: 10px;
+  color: #635bdb;
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 25px 0;
+}
+
+.auth-card input {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+}
+
+.auth-card a {
+  color: #635bdb;
+}
+
+.auth-card button {
+  margin-top: 10px;
+}
+
+.primary-btn {
+  display: inline-block;
+  padding: 12px 20px;
+  background: #635bdb;
+  color: white;
+  border-radius: 8px;
+  text-decoration: none;
+}
