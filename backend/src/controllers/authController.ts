@@ -5,6 +5,9 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import User from "../models/User";
 import { sendResetEmail } from "../config/mailer";
+import { OAuth2Client } from "google-auth-library";
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
 export const signup = async (req: Request, res: Response) => {
   try {
     const { name, email, password } = req.body;
@@ -207,6 +210,76 @@ export const resetPassword = async (req: Request, res: Response) => {
     console.error("Reset password error:", error);
     return res.status(500).json({
       message: "Server error while resetting password",
+    });
+  }
+};
+export const googleLogin = async (req: Request, res: Response) => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({
+        message: "Google credential is required",
+      });
+    }
+
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+
+    if (!payload || !payload.email || !payload.email_verified) {
+      return res.status(401).json({
+        message: "Invalid Google account",
+      });
+    }
+
+    const email = payload.email.toLowerCase().trim();
+
+    let user = await User.findOne({ email });
+
+    if (!user) {
+      const randomPassword = crypto.randomBytes(32).toString("hex");
+      const hashedPassword = await bcrypt.hash(randomPassword, 12);
+
+      user = await User.create({
+        name: payload.name || email.split("@")[0],
+        email,
+        password: hashedPassword,
+        profilePicture: payload.picture || "",
+      });
+    }
+
+    const secret = process.env.JWT_SECRET;
+
+    if (!secret) {
+      throw new Error("JWT_SECRET is missing in .env");
+    }
+
+    const token = jwt.sign(
+      { id: user._id.toString(), role: user.role },
+      secret,
+      { expiresIn: "7d" }
+    );
+
+    return res.status(200).json({
+      message: "Google login successful",
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profilePicture: user.profilePicture,
+      },
+    });
+  } catch (error) {
+    console.error("Google login error:", error);
+
+    return res.status(401).json({
+      message: "Google authentication failed",
     });
   }
 };

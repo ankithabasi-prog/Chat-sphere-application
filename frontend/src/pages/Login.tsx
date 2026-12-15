@@ -1,8 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { GoogleLogin } from "@react-oauth/google";
-
+import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
 export default function Login() {
   const navigate = useNavigate();
 
@@ -54,10 +53,47 @@ export default function Login() {
       setLoading(false);
     }
   };
+const handleGoogleSuccess = async (response: CredentialResponse) => {
+  try {
+    setError("");
+    setLoading(true);
 
-  const handleGoogleSuccess = () => {
-    alert("Google Sign-In backend integration is not connected yet.");
-  };
+    if (!response.credential) {
+      throw new Error("Google authentication failed.");
+    }
+
+    const apiResponse = await fetch(
+      `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/auth/google`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          credential: response.credential,
+        }),
+      }
+    );
+
+    const data = await apiResponse.json();
+
+    if (!apiResponse.ok) {
+      throw new Error(data.message || "Google login failed.");
+    }
+
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("user", JSON.stringify(data.user));
+
+    alert("Google login successful! Welcome to ChatSphere.");
+    navigate("/");
+  } catch (err) {
+    setError(
+      err instanceof Error ? err.message : "Google login failed."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="login-page">

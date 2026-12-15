@@ -1,12 +1,27 @@
 
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import './App.css'
+import Profile from './pages/Profile'
 
 function Home() {
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const user = JSON.parse(localStorage.getItem("user") || "null");
+  const isLoggedIn = !!localStorage.getItem("token");
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setMenuOpen(false);
+    navigate("/login");
+  };
+
   return (
     <div className="app">
       <nav className="navbar">
@@ -16,11 +31,41 @@ function Home() {
         </Link>
 
         <div className="nav-links">
-          <a href="#features">Features</a>
-          <a href="#about">About</a>
-          <Link to="/login">Login</Link>
-          <Link to="/signup" className="nav-cta">Get Started</Link>
+  <a href="#features">Features</a>
+  <a href="#about">About</a>
+
+  {isLoggedIn ? (
+    <div className="user-menu">
+      <button
+        className="user-menu-button"
+        onClick={() => setMenuOpen(!menuOpen)}
+      >
+        <span className="user-avatar">
+          {user?.name?.charAt(0).toUpperCase() || "U"}
+        </span>
+        <span>{user?.name || "User"}</span>
+        <span>⌄</span>
+      </button>
+
+      {menuOpen && (
+        <div className="user-dropdown">
+          <Link to="/profile" onClick={() => setMenuOpen(false)}>
+            My Profile
+          </Link>
+
+          <button onClick={handleLogout}>
+            Logout
+          </button>
         </div>
+      )}
+    </div>
+  ) : (
+    <>
+      <Link to="/login">Login</Link>
+      <Link to="/signup" className="nav-cta">Get Started</Link>
+    </>
+  )}
+</div>
       </nav>
 
       <main>
@@ -187,6 +232,7 @@ function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/profile" element={<Profile />} />
       </Routes>
     </BrowserRouter>
   )

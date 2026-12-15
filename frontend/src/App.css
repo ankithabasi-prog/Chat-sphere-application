@@ -889,3 +889,77 @@ a { text-decoration: none; color: inherit; }
 
   .chat-preview { padding: 15px; }
 }
+
+.user-menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.user-menu-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 1px solid #E7F0EF;
+  border-radius: 10px;
+  background: #fff;
+  color: #263746;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.user-avatar {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #00B8A9;
+  color: white;
+  font-weight: 700;
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  min-width: 175px;
+  padding: 8px;
+  background: white;
+  border: 1px solid #E7F0EF;
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+  z-index: 1000;
+}
+
+.user-dropdown a,
+.user-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #526575;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.user-dropdown a:hover,
+.user-dropdown button:hover {
+  background: #F0FAF9;
+  color: #00A99B;
+}
+
+@media (max-width: 700px) {
+  .user-menu {
+    width: 100%;
+    justify-content: center;
+  }
+}
