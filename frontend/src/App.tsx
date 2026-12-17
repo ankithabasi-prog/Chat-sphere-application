@@ -1,25 +1,43 @@
 
-import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
-import Login from './pages/Login'
-import Signup from './pages/Signup'
-import ForgotPassword from './pages/ForgotPassword'
-import ResetPassword from './pages/ResetPassword'
-import './App.css'
-import Profile from './pages/Profile'
+import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import Login from './pages/Login';
+import Signup from './pages/Signup';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import './App.css';
+import Profile from './pages/Profile';
+import AdminDashboard from './pages/AdminDashboard';
+import VerifyEmailChange from './pages/VerifyEmailChange';
+
+interface User {
+  name?: string;
+  email?: string;
+  role?: string;
+  profilePicture?: string;
+}
+
+function getStoredUser(): User | null {
+  try {
+    return JSON.parse(localStorage.getItem('user') || 'null');
+  } catch {
+    return null;
+  }
+}
 
 function Home() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(getStoredUser);
 
-  const user = JSON.parse(localStorage.getItem("user") || "null");
-  const isLoggedIn = !!localStorage.getItem("token");
+  const isLoggedIn = !!localStorage.getItem('token');
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
     setMenuOpen(false);
-    navigate("/login");
+    navigate('/login');
   };
 
   return (
@@ -31,41 +49,63 @@ function Home() {
         </Link>
 
         <div className="nav-links">
-  <a href="#features">Features</a>
-  <a href="#about">About</a>
+          <a href="#features">Features</a>
+          <a href="#about">About</a>
 
-  {isLoggedIn ? (
-    <div className="user-menu">
-      <button
-        className="user-menu-button"
-        onClick={() => setMenuOpen(!menuOpen)}
-      >
-        <span className="user-avatar">
-          {user?.name?.charAt(0).toUpperCase() || "U"}
-        </span>
-        <span>{user?.name || "User"}</span>
-        <span>⌄</span>
-      </button>
+          {isLoggedIn ? (
+            <div className="user-menu">
+              <button
+                className="user-menu-button"
+                onClick={() => setMenuOpen(!menuOpen)}
+              >
+                <span className="user-avatar">
+                  {user?.profilePicture ? (
+                    <img
+                      src={user.profilePicture}
+                      alt="Profile"
+                    />
+                  ) : (
+                    user?.name?.charAt(0).toUpperCase() || 'U'
+                  )}
+                </span>
 
-      {menuOpen && (
-        <div className="user-dropdown">
-          <Link to="/profile" onClick={() => setMenuOpen(false)}>
-            My Profile
-          </Link>
+                <span>{user?.name || 'User'}</span>
+                <span>⌄</span>
+              </button>
 
-          <button onClick={handleLogout}>
-            Logout
-          </button>
+              {menuOpen && (
+                <div className="user-dropdown">
+                  <Link
+                    to="/profile"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    My Profile
+                  </Link>
+
+                  {user?.role === 'admin' && (
+                    <Link
+                      to="/admin"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Admin Dashboard
+                    </Link>
+                  )}
+
+                  <button onClick={handleLogout}>
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <Link to="/login">Login</Link>
+              <Link to="/signup" className="nav-cta">
+                Get Started
+              </Link>
+            </>
+          )}
         </div>
-      )}
-    </div>
-  ) : (
-    <>
-      <Link to="/login">Login</Link>
-      <Link to="/signup" className="nav-cta">Get Started</Link>
-    </>
-  )}
-</div>
       </nav>
 
       <main>
@@ -113,19 +153,15 @@ function Home() {
 
               <div className="chat-body">
                 <p className="chat-date">TODAY</p>
-
                 <div className="message received">
                   Hey! How's your day going? 😊
                 </div>
-
                 <div className="message sent">
                   Great! Just working on something exciting.
                 </div>
-
                 <div className="message received">
                   That's awesome! Tell me more ✨
                 </div>
-
                 <div className="message sent">
                   Building connections with ChatSphere!
                 </div>
@@ -156,19 +192,16 @@ function Home() {
               <h3>Real-Time Messaging</h3>
               <p>Enjoy instant conversations without delays.</p>
             </div>
-
             <div className="feature-card">
               <div className="feature-icon">👥</div>
               <h3>Group Conversations</h3>
               <p>Bring everyone together in one group chat.</p>
             </div>
-
             <div className="feature-card">
               <div className="feature-icon">📎</div>
               <h3>Easy File Sharing</h3>
               <p>Share images and documents with ease.</p>
             </div>
-
             <div className="feature-card">
               <div className="feature-icon">🔒</div>
               <h3>Secure Conversations</h3>
@@ -220,7 +253,7 @@ function Home() {
         <span>© 2026 ChatSphere. All rights reserved.</span>
       </footer>
     </div>
-  )
+  );
 }
 
 function App() {
@@ -233,9 +266,11 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/verify-email-change"element={<VerifyEmailChange />}/>
       </Routes>
     </BrowserRouter>
-  )
+  );
 }
 
-export default App
+export default App;

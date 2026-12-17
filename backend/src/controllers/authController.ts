@@ -6,6 +6,7 @@ import crypto from "crypto";
 import User from "../models/User";
 import { sendResetEmail } from "../config/mailer";
 import { OAuth2Client } from "google-auth-library";
+
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 export const signup = async (req: Request, res: Response) => {
@@ -58,7 +59,8 @@ export const signup = async (req: Request, res: Response) => {
     });
   }
 };
-// Forgot Password
+
+// Email and password login
 export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
@@ -76,6 +78,12 @@ export const login = async (req: Request, res: Response) => {
     if (!user || !(await bcrypt.compare(password, user.password))) {
       return res.status(401).json({
         message: "Invalid email or password",
+      });
+    }
+
+    if (user.isBlocked) {
+      return res.status(403).json({
+        message: "Your account has been blocked by the administrator.",
       });
     }
 
@@ -109,7 +117,7 @@ export const login = async (req: Request, res: Response) => {
   }
 };
 
-
+// Forgot Password
 export const forgotPassword = async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
@@ -163,7 +171,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
   }
 };
 
-// RESET PASSWORD
+// Reset Password
 export const resetPassword = async (req: Request, res: Response) => {
   try {
     const { token, password } = req.body;
@@ -213,6 +221,8 @@ export const resetPassword = async (req: Request, res: Response) => {
     });
   }
 };
+
+// Google Login
 export const googleLogin = async (req: Request, res: Response) => {
   try {
     const { credential } = req.body;
@@ -249,6 +259,12 @@ export const googleLogin = async (req: Request, res: Response) => {
         email,
         password: hashedPassword,
         profilePicture: payload.picture || "",
+      });
+    }
+
+    if (user.isBlocked) {
+      return res.status(403).json({
+        message: "Your account has been blocked by the administrator.",
       });
     }
 
