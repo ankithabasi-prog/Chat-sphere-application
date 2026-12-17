@@ -1452,3 +1452,73 @@ a { text-decoration: none; color: inherit; }
   border-radius: 50%;
   display: block;
 }
+
+/* ================= BUTTON DESIGN ================= */
+
+/* Landing page navigation button */
+.nav-links .nav-cta {
+  background: #FFFFFF;
+  color: #00A99B;
+  border: 1px solid #DCE7E7;
+  box-shadow: none;
+}
+
+.nav-links .nav-cta:hover {
+  background: #FFFFFF;
+  color: #00A99B;
+  border-color: #00A99B;
+  box-shadow: 0 4px 14px rgba(0, 169, 155, 0.15);
+}
+
+/* Primary and secondary buttons */
+.primary-btn,
+.secondary-btn {
+  background: #FFFFFF;
+  color: #00A99B;
+  border: 1px solid #DCE7E7;
+  box-shadow: none;
+  transform: none;
+}
+
+.primary-btn:hover,
+.secondary-btn:hover {
+  background: #FFFFFF;
+  color: #00A99B;
+  border-color: #00A99B;
+  box-shadow: 0 4px 14px rgba(0, 169, 155, 0.15);
+  transform: none;
+}
+
+/* Login button */
+.login-submit {
+  background: #FFFFFF;
+  color: #00A99B;
+  border: 1px solid #DCE7E7;
+  box-shadow: none;
+}
+
+.login-submit:hover {
+  background: #FFFFFF;
+  color: #00A99B;
+  border-color: #00A99B;
+  box-shadow: 0 4px 14px rgba(0, 169, 155, 0.15);
+  transform: none;
+}
+
+/* Admin buttons */
+.admin-header button,
+.role-action-btn {
+  background: #FFFFFF;
+  color: #00A99B;
+  border: 1px solid #DCE7E7;
+  box-shadow: none;
+}
+
+.admin-header button:hover,
+.role-action-btn:hover:not(:disabled) {
+  background: #FFFFFF;
+  color: #00A99B;
+  border-color: #00A99B;
+  box-shadow: 0 4px 14px rgba(0, 169, 155, 0.15);
+  transform: none;
+}

@@ -15,13 +15,16 @@ export default function Profile() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [user, setUser] = useState<User>({});
+  const [user, setUser] = useState<User | null>(null);
   const [name, setName] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  const [showPhotoPreview, setShowPhotoPreview] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -37,44 +40,50 @@ export default function Profile() {
   const API_URL =
     import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+  const token = localStorage.getItem("token");
+
+  const getResponseMessage = (data: any, fallback: string) => {
+    return data?.message || data?.error || fallback;
+  };
+
   useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
     const fetchProfile = async () => {
       try {
+        if (!token) {
+          navigate("/login");
+          return;
+        }
+
         const response = await fetch(`${API_URL}/api/profile`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         });
 
-        const result = await response.json();
+        const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(result.message || "Unable to load profile");
+          throw new Error(
+            getResponseMessage(data, "Unable to load profile.")
+          );
         }
 
-        const profile = result.user;
+        const profile = data.user || data.profile || data;
 
-        const updatedUser: User = {
-          id: profile._id,
-          name: profile.name,
-          email: profile.email,
-          role: profile.role,
-          profilePicture: profile.profilePicture,
+        const profileUser: User = {
+          id: profile._id || profile.id,
+          name: profile.name || "",
+          email: profile.email || "",
+          role: profile.role || "user",
+          profilePicture: profile.profilePicture || "",
         };
 
-        setUser(updatedUser);
-        setName(updatedUser.name || "");
-        localStorage.setItem("user", JSON.stringify(updatedUser));
+        setUser(profileUser);
+        setName(profileUser.name || "");
+        localStorage.setItem("user", JSON.stringify(profileUser));
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Profile loading failed"
+          err instanceof Error ? err.message : "Unable to load profile."
         );
       } finally {
         setLoading(false);
@@ -82,9 +91,12 @@ export default function Profile() {
     };
 
     fetchProfile();
-  }, [API_URL, navigate]);
+  }, [API_URL, navigate, token]);
 
   const handleSave = async () => {
+    setError("");
+    setMessage("");
+
     if (!name.trim()) {
       setError("Name cannot be empty.");
       return;
@@ -92,10 +104,6 @@ export default function Profile() {
 
     try {
       setSaving(true);
-      setError("");
-      setMessage("");
-
-      const token = localStorage.getItem("token");
 
       const response = await fetch(`${API_URL}/api/profile`, {
         method: "PATCH",
@@ -106,19 +114,24 @@ export default function Profile() {
         body: JSON.stringify({ name: name.trim() }),
       });
 
-      const result = await response.json();
+      const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "Unable to update profile");
+        throw new Error(
+          getResponseMessage(data, "Failed to update profile.")
+        );
       }
+
+      const updatedProfile = data.user || data.profile || data;
 
       const updatedUser: User = {
         ...user,
-        id: result.user.id,
-        name: result.user.name,
-        email: result.user.email,
-        role: result.user.role,
-        profilePicture: result.user.profilePicture,
+        name: updatedProfile.name || name.trim(),
+        email: updatedProfile.email || user?.email || "",
+        role: updatedProfile.role || user?.role || "user",
+        profilePicture:
+          updatedProfile.profilePicture || user?.profilePicture || "",
+        id: updatedProfile._id || updatedProfile.id || user?.id,
       };
 
       setUser(updatedUser);
@@ -126,10 +139,10 @@ export default function Profile() {
       localStorage.setItem("user", JSON.stringify(updatedUser));
 
       setEditing(false);
-      setMessage(result.message || "Profile updated successfully!");
+      setMessage("Profile updated successfully.");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Profile update failed"
+        err instanceof Error ? err.message : "Failed to update profile."
       );
     } finally {
       setSaving(false);
@@ -137,32 +150,31 @@ export default function Profile() {
   };
 
   const handleCancel = () => {
-    setName(user.name || "");
+    setName(user?.name || "");
     setEditing(false);
     setError("");
     setMessage("");
   };
 
-  const handleFileChange = (file: File | undefined) => {
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
     setError("");
     setMessage("");
 
-    if (!file) {
-      setSelectedFile(null);
-      return;
-    }
+    if (!file) return;
 
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
-      setError("Please select a JPG, PNG or WEBP image.");
-      setSelectedFile(null);
+      setError("Please select a JPG, PNG, or WEBP image.");
+      event.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setError("Image size must be less than 5 MB.");
-      setSelectedFile(null);
+      setError("Image size must be less than 5MB.");
+      event.target.value = "";
       return;
     }
 
@@ -171,18 +183,17 @@ export default function Profile() {
 
   const handleUploadPicture = async () => {
     if (!selectedFile) {
-      setError("Please select a profile picture first.");
+      setError("Please select an image first.");
       return;
     }
 
+    setError("");
+    setMessage("");
+
     try {
       setUploading(true);
-      setError("");
-      setMessage("");
 
-      const token = localStorage.getItem("token");
       const formData = new FormData();
-
       formData.append("profilePicture", selectedFile);
 
       const response = await fetch(
@@ -196,33 +207,46 @@ export default function Profile() {
         }
       );
 
-      const result = await response.json();
+      const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "Image upload failed");
+        throw new Error(
+          getResponseMessage(data, "Failed to upload profile picture.")
+        );
+      }
+
+      const updatedProfile = data.user || data.profile || data;
+
+      const updatedPicture =
+        updatedProfile.profilePicture ||
+        updatedProfile.imageUrl ||
+        data.profilePicture ||
+        data.imageUrl;
+
+      if (!updatedPicture) {
+        throw new Error("Upload completed, but no image URL was returned.");
       }
 
       const updatedUser: User = {
         ...user,
-        id: result.user.id,
-        name: result.user.name,
-        email: result.user.email,
-        role: result.user.role,
-        profilePicture: result.user.profilePicture,
+        profilePicture: updatedPicture,
       };
 
       setUser(updatedUser);
       localStorage.setItem("user", JSON.stringify(updatedUser));
+
       setSelectedFile(null);
 
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
 
-      setMessage(result.message || "Profile picture uploaded successfully!");
+      setMessage("Profile picture updated successfully.");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Profile picture upload failed"
+        err instanceof Error
+          ? err.message
+          : "Failed to upload profile picture."
       );
     } finally {
       setUploading(false);
@@ -239,7 +263,7 @@ export default function Profile() {
     }
 
     if (newPassword.length < 8) {
-      setError("New password must be at least 8 characters.");
+      setError("New password must contain at least 8 characters.");
       return;
     }
 
@@ -250,8 +274,6 @@ export default function Profile() {
 
     try {
       setChangingPassword(true);
-
-      const token = localStorage.getItem("token");
 
       const response = await fetch(
         `${API_URL}/api/profile/change-password`,
@@ -268,20 +290,22 @@ export default function Profile() {
         }
       );
 
-      const result = await response.json();
+      const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "Unable to change password.");
+        throw new Error(
+          getResponseMessage(data, "Failed to change password.")
+        );
       }
 
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
 
-      setMessage(result.message || "Password changed successfully.");
+      setMessage(data.message || "Password changed successfully.");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Password change failed."
+        err instanceof Error ? err.message : "Failed to change password."
       );
     } finally {
       setChangingPassword(false);
@@ -297,10 +321,13 @@ export default function Profile() {
       return;
     }
 
+    if (newEmail.trim().toLowerCase() === user?.email?.toLowerCase()) {
+      setError("This is already your current email address.");
+      return;
+    }
+
     try {
       setSendingVerification(true);
-
-      const token = localStorage.getItem("token");
 
       const response = await fetch(
         `${API_URL}/api/profile/request-email-change`,
@@ -310,25 +337,30 @@ export default function Profile() {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ email: newEmail.trim() }),
+          body: JSON.stringify({
+            newEmail: newEmail.trim(),
+          }),
         }
       );
 
-      const result = await response.json();
+      const data = await response.json();
 
       if (!response.ok) {
         throw new Error(
-          result.message || "Unable to send verification email."
+          getResponseMessage(data, "Failed to request email change.")
         );
       }
 
       setNewEmail("");
-      setMessage(result.message);
+      setMessage(
+        data.message ||
+          "Verification link sent. Please check your new email address."
+      );
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Email verification request failed."
+          : "Failed to request email change."
       );
     } finally {
       setSendingVerification(false);
@@ -336,245 +368,445 @@ export default function Profile() {
   };
 
   if (loading) {
-    return <div className="profile-page">Loading profile...</div>;
+    return (
+      <div className="profile-page profile-loading">
+        <div className="profile-loader"></div>
+        <p>Loading your profile...</p>
+      </div>
+    );
   }
 
-  const initial = user.name?.charAt(0).toUpperCase() || "U";
+  if (!user) {
+    return (
+      <div className="profile-page profile-loading">
+        <p>Unable to load your profile.</p>
+        <Link to="/login">Go to Login</Link>
+      </div>
+    );
+  }
+
+  const isAdmin = user.role?.toLowerCase() === "admin";
 
   return (
     <div className="profile-page">
-      <nav className="navbar">
-        <Link to="/" className="brand">
-          <span className="brand-icon">C</span>
-          ChatSphere
+      <aside className="profile-sidebar">
+        <Link to="/" className="profile-sidebar-brand">
+          <span className="profile-brand-icon">
+            <i className="profile-brand-symbol">C</i>
+          </span>
+          <span>ChatSphere</span>
         </Link>
 
-        <Link to="/" className="secondary-btn">
-          Back to Home
+        <Link to="/" className="profile-sidebar-back-home">
+          <span>←</span> Back to Home
         </Link>
-      </nav>
 
-      <main className="profile-container">
-        <div className="profile-card">
-          <div className="profile-heading">
-            <span>YOUR ACCOUNT</span>
-            <h1>My Profile</h1>
-            <p>Manage your ChatSphere account information.</p>
+        <span className="profile-sidebar-label">MENU</span>
+
+        <nav className="profile-sidebar-nav">
+          <Link to="/" className="profile-sidebar-link">
+            <span className="profile-nav-icon">⌂</span>
+            <span>Home</span>
+          </Link>
+
+          <Link
+            to="/profile"
+            className="profile-sidebar-link active"
+            aria-current="page"
+          >
+            <span className="profile-nav-icon">◉</span>
+            <span>My Profile</span>
+          </Link>
+
+          {isAdmin && (
+            <Link to="/admin" className="profile-sidebar-link">
+              <span className="profile-nav-icon">▦</span>
+              <span>Admin Dashboard</span>
+            </Link>
+          )}
+        </nav>
+
+        <div className="profile-sidebar-bottom">
+          <div className="profile-sidebar-secure-icon">✓</div>
+          <div>
+            <strong>Secure Space</strong>
+            <span>Your account matters</span>
           </div>
+        </div>
+      </aside>
 
-          {message && <p className="admin-success">{message}</p>}
-          {error && <p className="admin-error">{error}</p>}
+      <main className="profile-content">
+        <header className="profile-topbar">
+          <div>
+            <span className="profile-breadcrumb">ACCOUNT / PROFILE</span>
+            <h1>My Profile</h1>
+            <p>Manage your personal information and account security.</p>
+          </div>
+        </header>
 
-          <div className="profile-layout">
+        {message && (
+          <div className="profile-message success-message">
+            <span>✓</span> {message}
+          </div>
+        )}
 
-            {/* LEFT: Profile Details */}
-            <section className="profile-main-section">
-              <div className="profile-avatar-wrapper">
-                <div className="profile-avatar">
-                  {user.profilePicture ? (
-                    <img src={user.profilePicture} alt="Profile" />
-                  ) : (
-                    initial
-                  )}
-                </div>
+        {error && (
+          <div className="profile-message error-message">
+            <span>!</span> {error}
+          </div>
+        )}
 
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  hidden
-                  onChange={(e) => handleFileChange(e.target.files?.[0])}
-                />
-
-                <button
-                  type="button"
-                  className="profile-photo-add"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading}
-                  aria-label="Add profile photo"
-                  title="Change profile photo"
-                >
-                  +
-                </button>
-              </div>
-
-              {selectedFile && (
-                <div className="profile-photo-actions">
-                  <span className="selected-photo-name">
-                    {selectedFile.name}
+        <section className="profile-dashboard-grid">
+          <div className="profile-left-column">
+            <section className="profile-panel profile-overview-panel">
+              <div className="profile-panel-heading">
+                <div>
+                  <span className="profile-section-eyebrow">
+                    PERSONAL DETAILS
                   </span>
-
-                  <button
-                    type="button"
-                    className="profile-home-btn"
-                    onClick={handleUploadPicture}
-                    disabled={uploading}
-                  >
-                    {uploading ? "Uploading..." : "Upload Photo"}
-                  </button>
+                  <h2>Profile Overview</h2>
                 </div>
-              )}
 
-              <h2>{user.name || "User"}</h2>
+                <span className="profile-online-indicator">
+                  <span></span> Active
+                </span>
+              </div>
 
-              <p className="profile-email">
-                {user.email || "No email available"}
-              </p>
+              <div className="profile-overview-body">
+                <div className="profile-avatar-section">
+                  <div className="profile-avatar-wrapper">
+                    <button
+                      type="button"
+                      className="profile-avatar-view-btn"
+                      onClick={() => setShowPhotoPreview(true)}
+                      aria-label="View profile picture"
+                    >
+                      {user.profilePicture ? (
+                        <img
+                          src={user.profilePicture}
+                          alt="Profile"
+                          className="profile-avatar"
+                        />
+                      ) : (
+                        <div className="profile-avatar profile-avatar-placeholder">
+                          {(user.name || "U").charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                    </button>
 
-              <div className="profile-details">
-                <div className="profile-detail">
-                  <span>Full Name</span>
+                    <button
+                      type="button"
+                      className="profile-avatar-add-btn"
+                      onClick={() => fileInputRef.current?.click()}
+                      aria-label="Change profile picture"
+                      title="Change profile picture"
+                    >
+                      +
+                    </button>
+                  </div>
 
-                  {editing ? (
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Enter your name"
-                    />
-                  ) : (
-                    <strong>{user.name || "Not available"}</strong>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFileChange}
+                    hidden
+                  />
+
+                  {selectedFile && (
+                    <div className="profile-photo-actions">
+                      <span>{selectedFile.name}</span>
+
+                      <button
+                        type="button"
+                        onClick={handleUploadPicture}
+                        disabled={uploading}
+                      >
+                        {uploading ? "Uploading..." : "Upload"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedFile(null);
+                          if (fileInputRef.current) {
+                            fileInputRef.current.value = "";
+                          }
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   )}
                 </div>
 
-                <div className="profile-detail">
-                  <span>Email Address</span>
-                  <strong>{user.email || "Not available"}</strong>
-                </div>
+                <div className="profile-overview-info">
+                  <h2>{user.name || "User"}</h2>
+                  <p>{user.email}</p>
 
-                <div className="profile-detail">
-                  <span>Account Role</span>
-                  <strong>{user.role || "User"}</strong>
+                  <span className="profile-role-tag">
+                    {user.role || "User"}
+                  </span>
                 </div>
               </div>
 
-              {editing ? (
-                <div className="profile-actions">
-                  <button
-                    className="profile-home-btn"
-                    onClick={handleSave}
-                    disabled={saving}
-                  >
-                    {saving ? "Saving..." : "Save Changes"}
-                  </button>
+              <div className="profile-panel-divider"></div>
 
-                  <button
-                    className="secondary-btn"
-                    onClick={handleCancel}
-                    disabled={saving}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <div className="profile-actions">
-                  <button
-                    className="profile-home-btn"
-                    onClick={() => {
-                      setEditing(true);
-                      setMessage("");
-                      setError("");
-                    }}
-                  >
-                    Edit Profile
-                  </button>
+              <div className="profile-account-fields">
+                <div className="profile-panel-heading">
+                  <div>
+                    <span className="profile-section-eyebrow">
+                      ACCOUNT INFORMATION
+                    </span>
+                    <h2>Personal Information</h2>
+                  </div>
 
-                  <Link to="/" className="profile-home-btn">
-                    Go to Home
-                  </Link>
+                  {!editing && (
+                    <button
+                      type="button"
+                      className="profile-edit-btn"
+                      onClick={() => {
+                        setEditing(true);
+                        setError("");
+                        setMessage("");
+                      }}
+                    >
+                      Edit Details
+                    </button>
+                  )}
                 </div>
-              )}
+
+                <div className="profile-info-grid">
+                  <div className="profile-info-field">
+                    <label>Full Name</label>
+
+                    {editing ? (
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Enter your full name"
+                      />
+                    ) : (
+                      <div className="profile-info-value">
+                        {user.name || "Not provided"}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="profile-info-field">
+                    <label>Email Address</label>
+                    <div className="profile-info-value">
+                      {user.email || "Not provided"}
+                      <span className="profile-verified-label">
+                        Verified account
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="profile-info-field">
+                    <label>Account Role</label>
+                    <div className="profile-info-value">
+                      {user.role || "User"}
+                    </div>
+                  </div>
+                </div>
+
+                {editing && (
+                  <div className="profile-actions">
+                    <button
+                      type="button"
+                      className="profile-save-btn"
+                      onClick={handleSave}
+                      disabled={saving}
+                    >
+                      {saving ? "Saving..." : "Save Changes"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="profile-cancel-btn"
+                      onClick={handleCancel}
+                      disabled={saving}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
             </section>
 
-            {/* RIGHT: Account Settings */}
-            <section className="profile-settings-column">
+            <section className="profile-panel profile-status-panel">
+              <div className="profile-panel-heading">
+                <div>
+                  <span className="profile-section-eyebrow">
+                    ACCOUNT OVERVIEW
+                  </span>
+                  <h2>Profile Status</h2>
+                </div>
+              </div>
 
-              <div className="change-password-section">
-                <h2>Change Password</h2>
-                <p>Update your account password securely.</p>
+              <div className="profile-status-grid">
+                <div className="profile-status-item">
+                  <span className="profile-status-icon">✓</span>
+                  <div>
+                    <span>Account Status</span>
+                    <strong>Active</strong>
+                  </div>
+                </div>
 
-                <div className="profile-detail">
-                  <span>Current Password</span>
+                <div className="profile-status-item">
+                  <span className="profile-status-icon">♙</span>
+                  <div>
+                    <span>Account Role</span>
+                    <strong>
+                      {isAdmin ? "Administrator" : "User"}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="profile-status-item">
+                  <span className="profile-status-icon">▣</span>
+                  <div>
+                    <span>Profile Photo</span>
+                    <strong>
+                      {user.profilePicture ? "Uploaded" : "Default"}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div className="profile-right-column">
+            <section className="profile-panel profile-security-panel">
+              <div className="profile-panel-heading">
+                <div>
+                  <span className="profile-section-eyebrow">
+                    PROTECT YOUR ACCOUNT
+                  </span>
+                  <h2>Account Security</h2>
+                </div>
+
+                <span className="profile-security-icon">⌑</span>
+              </div>
+
+              <div className="profile-security-section">
+                <h3>Change Password</h3>
+                <p>Update your password to keep your account secure.</p>
+
+                <div className="profile-security-form">
+                  <label htmlFor="currentPassword">Current Password</label>
                   <input
+                    id="currentPassword"
                     type="password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter current password"
-                    autoComplete="current-password"
                   />
-                </div>
 
-                <div className="profile-detail">
-                  <span>New Password</span>
+                  <label htmlFor="newPassword">New Password</label>
                   <input
+                    id="newPassword"
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Enter new password"
-                    autoComplete="new-password"
                   />
-                </div>
 
-                <div className="profile-detail">
-                  <span>Confirm New Password</span>
+                  <label htmlFor="confirmPassword">
+                    Confirm New Password
+                  </label>
                   <input
+                    id="confirmPassword"
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
-                    autoComplete="new-password"
                   />
-                </div>
 
-                <button
-                  type="button"
-                  className="profile-home-btn"
-                  onClick={handleChangePassword}
-                  disabled={changingPassword}
-                >
-                  {changingPassword ? "Changing Password..." : "Change Password"}
-                </button>
+                  <button
+                    type="button"
+                    className="profile-security-btn"
+                    onClick={handleChangePassword}
+                    disabled={changingPassword}
+                  >
+                    {changingPassword
+                      ? "Updating..."
+                      : "Update Password"}
+                  </button>
+                </div>
               </div>
 
-              <div className="change-password-section">
-                <h2>Change Email Address</h2>
+              <div className="profile-panel-divider"></div>
+
+              <div className="profile-security-section">
+                <h3>Change Email Address</h3>
                 <p>
-                  Enter your new email address. We will send a verification
-                  link to confirm the change.
+                  A verification link will be sent to your new email address.
                 </p>
 
-                <div className="profile-detail">
-                  <span>Current Email</span>
-                  <strong>{user.email || "Not available"}</strong>
+                <div className="profile-current-email">
+                  <label>Current Email</label>
+                  <span>{user.email}</span>
                 </div>
 
-                <div className="profile-detail">
-                  <span>New Email Address</span>
+                <div className="profile-security-form">
+                  <label htmlFor="newEmail">New Email Address</label>
                   <input
+                    id="newEmail"
                     type="email"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    placeholder="Enter your new email address"
-                    autoComplete="email"
+                    placeholder="Enter new email address"
                   />
+
+                  <button
+                    type="button"
+                    className="profile-security-btn"
+                    onClick={handleRequestEmailChange}
+                    disabled={sendingVerification}
+                  >
+                    {sendingVerification
+                      ? "Sending..."
+                      : "Send Verification Link"}
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  className="profile-home-btn"
-                  onClick={handleRequestEmailChange}
-                  disabled={sendingVerification}
-                >
-                  {sendingVerification
-                    ? "Sending..."
-                    : "Send Verification Email"}
-                </button>
               </div>
-
             </section>
           </div>
-        </div>
+        </section>
       </main>
+
+      {showPhotoPreview && user.profilePicture && (
+        <div
+          className="profile-photo-modal"
+          onClick={() => setShowPhotoPreview(false)}
+          role="presentation"
+        >
+          <div
+            className="profile-photo-modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="profile-photo-modal-close"
+              onClick={() => setShowPhotoPreview(false)}
+              aria-label="Close photo preview"
+            >
+              ×
+            </button>
+
+            <img
+              src={user.profilePicture}
+              alt="Full size profile"
+              className="profile-photo-modal-image"
+            />
+
+            <p>{user.name || "Profile Photo"}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
