@@ -6,6 +6,7 @@ export interface IUser extends Document {
   email: string;
   password: string;
   profilePicture?: string;
+  statusMessage?: string;
   role: "user" | "admin";
   isBlocked: boolean;
   isOnline: boolean;
@@ -28,6 +29,12 @@ const userSchema = new Schema<IUser>(
     },
     password: { type: String, required: true },
     profilePicture: { type: String, default: "" },
+    statusMessage: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 150,
+    },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     isBlocked: { type: Boolean, default: false },
     isOnline: { type: Boolean, default: false },

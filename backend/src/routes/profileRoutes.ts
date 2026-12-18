@@ -7,6 +7,7 @@ import {
   changePassword,
   requestEmailChange,
   verifyEmailChange,
+  updateStatusMessage,
 } from "../controllers/profileController";
 
 import { authenticate } from "../middleware/authMiddleware";
@@ -18,6 +19,8 @@ router.get("/", authenticate, getProfile);
 
 router.patch("/", authenticate, updateProfile);
 
+router.patch("/status", authenticate, updateStatusMessage);
+
 router.patch("/change-password", authenticate, changePassword);
 
 router.post(
@@ -27,10 +30,8 @@ router.post(
   uploadProfilePicture
 );
 
-// Request email change (requires login)
 router.post("/request-email-change", authenticate, requestEmailChange);
 
-// Verify new email (token-based)
 router.post("/verify-email-change", verifyEmailChange);
 
 export default router;

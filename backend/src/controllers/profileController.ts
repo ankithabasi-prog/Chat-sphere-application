@@ -344,3 +344,55 @@ export const uploadProfilePicture = async (
     });
   }
 };
+
+
+// Update logged-in user's status message
+export const updateStatusMessage = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    const { statusMessage } = req.body;
+
+    if (typeof statusMessage !== "string") {
+      return res.status(400).json({
+        message: "Status message must be a valid string.",
+      });
+    }
+
+    if (statusMessage.length > 150) {
+      return res.status(400).json({
+        message: "Status message cannot exceed 150 characters.",
+      });
+    }
+
+    const user = await User.findById(req.user?.id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found.",
+      });
+    }
+
+    user.statusMessage = statusMessage.trim();
+    await user.save();
+
+    return res.status(200).json({
+      message: "Status message updated successfully.",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        profilePicture: user.profilePicture,
+        statusMessage: user.statusMessage,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    console.error("Update status message error:", error);
+    return res.status(500).json({
+      message: "Unable to update status message.",
+    });
+  }
+};
+
